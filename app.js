@@ -29,7 +29,7 @@ function renderReport(data){
     const btn=$("send-dialogue");btn.disabled=true;btn.textContent="Обрабатываем…";
     history.push({role:"user",content:message});$("dialogue-log").insertAdjacentHTML("beforeend",`<div class="dialogue-message"><b>Вы</b><p>${esc(message)}</p></div>`);$("dialogue-input").value="";
     try{
-      const r=await fetch("/.netlify/functions/dialogue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({history,analysis:data})});
+      const r=await fetch("/api/dialogue",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({history,analysis:data})});
       const j=await r.json();if(!r.ok)throw new Error(j.error||"Ошибка диалога");
       history.push({role:"assistant",content:j.reply});$("dialogue-log").insertAdjacentHTML("beforeend",`<div class="dialogue-message"><b>Лаборатория</b><p>${esc(j.reply)}</p></div>`);
     }catch(e){$("dialogue-log").insertAdjacentHTML("beforeend",`<p style="color:#d6a58f">${esc(e.message)}</p>`);history.pop()}
@@ -41,7 +41,7 @@ form.addEventListener("submit",async e=>{
   if(!payload.situation)return;
   form.classList.add("hidden");results.classList.add("hidden");loading.classList.remove("hidden");$("laboratory").scrollIntoView({behavior:"smooth"});
   try{
-    const response=await fetch("/.netlify/functions/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    const response=await fetch("/api/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
     const data=await response.json();if(!response.ok)throw new Error(data.error||"Не удалось выполнить анализ");
     loading.classList.add("hidden");renderReport(data);
   }catch(err){loading.classList.add("hidden");form.classList.remove("hidden");alert(`${err.message}\n\nПроверьте настройки Netlify и API-ключ.`)}
