@@ -20,11 +20,15 @@ export const handler = async(event)=>{
     if(typeof body.situation!=="string"||!body.situation.trim())return json(400,{error:"Опишите ситуацию"});
     for(const f of fields)if(body[f]!==undefined&&(typeof body[f]!=="string"||body[f].length>(f==="situation"?5000:3000)))return json(400,{error:"Проверьте длину полей"});
     if(!Number.isInteger(body.intensity)||body.intensity<0||body.intensity>100)return json(400,{error:"Некорректная интенсивность эмоций"});
-    const provider=(process.env.AI_PROVIDER||"openai").toLowerCase();
-    const model=process.env.AI_MODEL||(provider==="anthropic"?"claude-3-5-sonnet-latest":"gpt-4o-mini");
+    const provider=(process.env.AI_PROVIDER||(process.env.GEMINI_API_KEY?"gemini":"openai")).toLowerCase();
+    const model=process.env.AI_MODEL||(provider==="gemini"?"gemini-2.5-flash":provider==="anthropic"?"claude-3-5-sonnet-latest":"gpt-4o-mini");
     const userText=`Ситуация: ${body.situation}\nМысли: ${body.thoughts||"не указаны"}\nЭмоции: ${body.emotions||"не указаны"}\nИнтенсивность: ${body.intensity}/100\nПоведение: ${body.behavior||"не указано"}\nКонтекст: ${body.context||"не указан"}`;
     let raw;
-    if(provider==="openai"){
+    if(provider==="gemini"){
+      if(!process.env.GEMINI_API_KEY)return json(503,{error:"Не задан GEMINI_API_KEY в Netlify"});
+      const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,{method:"POST",headers:{...headers,"x-goog-api-key":process.env.GEMINI_API_KEY},body:JSON.stringify({systemInstruction:{parts:[{text:SYSTEM_PROMPT}]},contents:[{role:"user",parts:[{text:userText}]}],generationConfig:{temperature:0.35,maxOutputTokens:8000,responseMimeType:"application/json"}})});
+      const j=await r.json();if(!r.ok)throw new Error(j.error?.message||"Ошибка Gemini API");raw=j.candidates?.[0]?.content?.parts?.map(x=>x.text||"").join("");
+    }else if(provider==="openai"){
       if(!process.env.OPENAI_API_KEY)return json(503,{error:"Не задан OPENAI_API_KEY в Netlify"});
       const r=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{...headers,Authorization:`Bearer ${process.env.OPENAI_API_KEY}`},body:JSON.stringify({model,messages:[{role:"system",content:SYSTEM_PROMPT},{role:"user",content:userText}],temperature:0.35,response_format:{type:"json_object"}})});
       const j=await r.json();if(!r.ok)throw new Error(j.error?.message||"Ошибка OpenAI API");raw=j.choices?.[0]?.message?.content;
@@ -32,7 +36,7 @@ export const handler = async(event)=>{
       if(!process.env.ANTHROPIC_API_KEY)return json(503,{error:"Не задан ANTHROPIC_API_KEY в Netlify"});
       const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{...headers,"x-api-key":process.env.ANTHROPIC_API_KEY,"anthropic-version":"2023-06-01"},body:JSON.stringify({model,max_tokens:3000,system:SYSTEM_PROMPT,messages:[{role:"user",content:userText}]})});
       const j=await r.json();if(!r.ok)throw new Error(j.error?.message||"Ошибка Anthropic API");raw=j.content?.find(x=>x.type==="text")?.text;
-    }else return json(400,{error:"AI_PROVIDER должен быть openai или anthropic"});
+    }else return json(400,{error:"AI_PROVIDER должен быть gemini, openai или anthropic"});
     const data=parseContent(raw||"");return json(200,data);
-  }catch(e){return json(502,{error:"Не удалось получить анализ. Проверьте провайдера, модель и API-ключ.",detail:process.env.NODE_ENV==="development"?String(e.message):undefined})}
+  }catch(e){console.error("analyze error:",e&&e.message);return json(502,{error:"Не удалось получить анализ. Проверьте провайдера, модель и API-ключ.",detail:process.env.NODE_ENV==="development"?String(e.message):undefined})}
 };
