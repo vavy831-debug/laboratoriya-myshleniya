@@ -9,7 +9,7 @@ const json = (statusCode, body) => ({statusCode,headers,body:JSON.stringify(body
 function parseContent(text){const clean=text.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"").trim();return JSON.parse(clean)}
 export const handler = async(event)=>{
   if(event.httpMethod!=="POST")return json(405,{error:"Метод не поддерживается"});
-  const ip=event.headers["x-nf-client-connection-ip"]||event.headers["client-ip"]||"unknown";
+  const ip=event.headers["x-nf-client-connection-ip"]||(event.headers["x-forwarded-for"]||"").split(",")[0].trim()||event.headers["client-ip"]||"unknown";
   const now=Date.now();globalThis.__rate ||= new Map();
   const prev=globalThis.__rate.get(ip)||[];const recent=prev.filter(t=>now-t<60_000);
   if(recent.length>=5)return json(429,{error:"Слишком много запросов. Подождите минуту."});
@@ -21,7 +21,7 @@ export const handler = async(event)=>{
     for(const f of fields)if(body[f]!==undefined&&(typeof body[f]!=="string"||body[f].length>(f==="situation"?5000:3000)))return json(400,{error:"Проверьте длину полей"});
     if(!Number.isInteger(body.intensity)||body.intensity<0||body.intensity>100)return json(400,{error:"Некорректная интенсивность эмоций"});
     const provider=(process.env.AI_PROVIDER||(process.env.GEMINI_API_KEY?"gemini":"openai")).toLowerCase();
-    const model=process.env.AI_MODEL||(provider==="gemini"?"gemini-2.5-flash":provider==="anthropic"?"claude-3-5-sonnet-latest":"gpt-4o-mini");
+    const model=process.env.AI_MODEL||(provider==="gemini"?"gemini-3.5-flash-lite":provider==="anthropic"?"claude-3-5-sonnet-latest":"gpt-4o-mini");
     const userText=`Ситуация: ${body.situation}\nМысли: ${body.thoughts||"не указаны"}\nЭмоции: ${body.emotions||"не указаны"}\nИнтенсивность: ${body.intensity}/100\nПоведение: ${body.behavior||"не указано"}\nКонтекст: ${body.context||"не указан"}`;
     let raw;
     if(provider==="gemini"){
@@ -38,5 +38,5 @@ export const handler = async(event)=>{
       const j=await r.json();if(!r.ok)throw new Error(j.error?.message||"Ошибка Anthropic API");raw=j.content?.find(x=>x.type==="text")?.text;
     }else return json(400,{error:"AI_PROVIDER должен быть gemini, openai или anthropic"});
     const data=parseContent(raw||"");return json(200,data);
-  }catch(e){console.error("analyze error:",e&&e.message);return json(502,{error:"Не удалось получить анализ. Проверьте провайдера, модель и API-ключ.",detail:process.env.NODE_ENV==="development"?String(e.message):undefined})}
+  }catch(e){console.error("analyze error:",e&&e.message);return json(502,{error:"Не удалось получить анализ. Проверьте провайдера, модель и API-ключ."+(process.env.DEBUG==="1"?" ["+String(e&&e.message).slice(0,400)+"]":"")})}
 };
