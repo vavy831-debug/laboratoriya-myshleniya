@@ -47,7 +47,7 @@ test('dialogue roles and length',async()=>{
 test('Gemini uses existing Vercel key and validates the response',async()=>{
  process.env.GEMINI_API_KEY='mock-gemini'
  global.fetch=async(url,options)=>{
-   assert.match(url,/gemini-2\.5-flash:generateContent$/)
+   assert.match(url,/gemini-3\.5-flash-lite:generateContent$/)
    const req=JSON.parse(options.body)
    assert.equal(req.generationConfig.responseMimeType,'application/json')
    assert.equal(req.generationConfig.responseJsonSchema.type,'object')
