@@ -15,3 +15,5 @@ button:disabled{opacity:.6;cursor:wait}
 textarea::placeholder{color:#939e92}
 @media(max-width:600px){textarea{font-size:16px}.lab-seal{display:none}.results .plan{padding:14px}.form-top{gap:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important}}
+.tool-grid{grid-template-columns:minmax(0,1fr);max-width:600px}
+.tool-card.featured{grid-column:auto}

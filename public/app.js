@@ -174,9 +174,3 @@ form.onsubmit=async e=>{
     $('error').scrollIntoView({block:'center'})
   }
 }
-
-function showPractice(){
-  if(location.hash==='#act')$('act').open=true
-}
-window.addEventListener('hashchange',showPractice)
-showPractice()
