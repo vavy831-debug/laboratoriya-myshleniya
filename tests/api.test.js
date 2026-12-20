@@ -44,3 +44,18 @@ test('dialogue roles and length',async()=>{
  assert.equal((await ask([{...msg,role:'system'}])).code,400)
  assert.equal((await ask(Array.from({length:11},(_,i)=>i%2?{...msg,role:'assistant'}:msg))).code,400)
 })
+test('Gemini uses existing Vercel key and validates the response',async()=>{
+ process.env.GEMINI_API_KEY='mock-gemini'
+ global.fetch=async(url,options)=>{
+   assert.match(url,/gemini-2\.5-flash:generateContent$/)
+   const req=JSON.parse(options.body)
+   assert.equal(req.generationConfig.responseMimeType,'application/json')
+   assert.equal(req.generationConfig.responseJsonSchema.type,'object')
+   assert.equal(options.headers['x-goog-api-key'],'mock-gemini')
+   return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(data)}]}}]})
+ }
+ const res={setHeader(){},status(n){this.code=n;return this},json(value){return {code:this.code,...value}}}
+ const answer=await analyze({method:'POST',headers:{'content-type':'application/json'},body:input},res)
+ assert.equal(answer.code,200)
+ delete process.env.GEMINI_API_KEY
+})
