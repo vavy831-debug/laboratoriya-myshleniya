@@ -10,7 +10,7 @@ function setup(supported=true){
   let instance
   class Recognition{constructor(){instance=this}start(){this.onstart()}stop(){this.stopped=true}abort(){}}
   const window={addEventListener(){},...(supported?{webkitSpeechRecognition:Recognition}:{})}
-  vm.runInNewContext(fs.readFileSync(new URL('../public/voice.js',import.meta.url),'utf8'),{window,Event:class{}})
+  vm.runInNewContext(fs.readFileSync(new URL('../public/voice.js',import.meta.url),'utf8'),{window,Event:class{},setTimeout,clearTimeout})
   const voice=window.initVoiceDictation({button,label,status,field})
   return {button,label,status,field,voice,click:()=>listeners.click(),get instance(){return instance}}
 }
@@ -26,4 +26,18 @@ test('dictation appends final text without overwriting existing input and stops 
 test('microphone denial is explained and the existing text stays intact',()=>{
  const t=setup();t.click();t.instance.onerror({error:'not-allowed'});t.instance.onend()
  assert.match(t.status.textContent,/Нет доступа к микрофону/);assert.equal(t.field.value,'Начало')
+})
+test('unfinished phrase is kept when recording stops',()=>{
+ const t=setup();t.click()
+ t.instance.onresult({resultIndex:0,results:[Object.assign([{transcript:'последняя фраза'}],{isFinal:false})]})
+ t.click();t.instance.onend()
+ assert.equal(t.field.value,'Начало последняя фраза')
+})
+test('submission waits until dictation has fully stopped',async()=>{
+ const t=setup();t.click()
+ t.instance.onresult({resultIndex:0,results:[Object.assign([{transcript:'хвост'}],{isFinal:false})]})
+ let done=false;const p=t.voice.whenIdle().then(()=>{done=true})
+ assert.equal(t.instance.stopped,true);assert.equal(done,false)
+ t.instance.onend();await p
+ assert.equal(done,true);assert.equal(t.field.value,'Начало хвост')
 })

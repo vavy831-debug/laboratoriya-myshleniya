@@ -154,25 +154,30 @@ function dialogue(analysis,actions){
   const error=add(box,'p')
   error.setAttribute('role','alert')
 }
+let submitting=false
 form.onsubmit=async e=>{
   e.preventDefault()
-  if(form.classList.contains('hidden'))return
-  if(voice.isActive()){voice.stop();$('error').textContent='Дождитесь окончания распознавания, проверьте текст и отправьте его ещё раз.';return}
-  const payload={intensity}
-  for(const key of ['situation','thoughts','emotions','behavior','context','goal'])payload[key]=$(key).value.trim()
-  if(!payload.situation){$('situation').focus();$('error').textContent='Опишите хотя бы одно событие.';return}
-  $('error').textContent=''
-  form.classList.add('hidden')
-  loading.classList.remove('hidden')
-  loading.scrollIntoView({block:'center'})
+  if(form.classList.contains('hidden')||submitting)return
+  submitting=true
   try{
-    const data=await request('analyze',payload)
-    loading.classList.add('hidden')
-    render(data)
-  }catch(err){
-    loading.classList.add('hidden')
-    form.classList.remove('hidden')
-    $('error').textContent=location.protocol==='file:'?'Для анализа откройте сайт на Vercel.':err.message
-    $('error').scrollIntoView({block:'center'})
-  }
+    // If dictation is still running, finish it first so the last phrase lands in the field, then send.
+    if(voice.isActive()){$('error').textContent='';await voice.whenIdle()}
+    const payload={intensity}
+    for(const key of ['situation','thoughts','emotions','behavior','context','goal'])payload[key]=$(key).value.trim()
+    if(!payload.situation){$('situation').focus();$('error').textContent='Опишите хотя бы одно событие.';return}
+    $('error').textContent=''
+    form.classList.add('hidden')
+    loading.classList.remove('hidden')
+    loading.scrollIntoView({block:'center'})
+    try{
+      const data=await request('analyze',payload)
+      loading.classList.add('hidden')
+      render(data)
+    }catch(err){
+      loading.classList.add('hidden')
+      form.classList.remove('hidden')
+      $('error').textContent=location.protocol==='file:'?'Для анализа откройте сайт на Vercel.':err.message
+      $('error').scrollIntoView({block:'center'})
+    }
+  }finally{submitting=false}
 }
