@@ -47,6 +47,7 @@
       <p class="urgent">При непосредственной опасности обратитесь в местную экстренную службу. Не ждите ответа ИИ.</p>
       <form id="analysis-form" autocomplete="off" class="analysis-form">
         <div class="form-top"><span>ВАША СИТУАЦИЯ</span><span class="step">6 ПОЛЕЙ + ЦЕЛЬ</span></div>
+        <div class="voice-input"><div><button type="button" id="voice-button" class="voice-button" aria-controls="situation" aria-pressed="false"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg><span id="voice-label">Описать голосом</span></button><p class="voice-hint">Можно рассказать всю ситуацию голосом — текст появится в поле «Что произошло?».</p><p class="voice-privacy">Для распознавания браузер может передавать аудио своему сервису. Не называйте имена и другие личные данные.</p><p id="voice-status" class="voice-status" role="status" aria-live="polite"></p></div></div>
         <label class="field"><span>Что произошло? <i class="required-dot">*</i></span><small>Опишите событие своими словами. Отделите то, что вы видели или слышали, от своих догадок.</small><textarea id="situation" required maxlength="5000" placeholder="Например: человек, с которым я общаюсь, не ответил на моё сообщение в течение дня..." rows="4"></textarea></label>
         <div class="two-fields">
           <label class="field"><span>Какие мысли возникли?</span><small>Что вы сказали себе в этот момент?</small><textarea id="thoughts" maxlength="3000" placeholder="Наверное, я ему неинтересен..." rows="3"></textarea></label>
@@ -65,5 +66,6 @@
     <section class="closing section" id="about"><div class="section-kicker">04 / О ПРОЕКТЕ</div><h2>Не становиться<br><em>кем-то другим.</em><br>Лучше — понимать себя.</h2><p>«Путь к себе» объединяет философское исследование, научную психологию и практики осознанности. Инструменты проекта помогают развивать самостоятельность мышления, а не заменяют личную работу или помощь специалиста.</p></section>
   </main>
   <footer><a class="brand" href="#"><span class="brand-mark">ψ</span><span><b>ПУТЬ К СЕБЕ</b><small>пространство самопознания</small></span></a><span>Философия как практика понимания себя.</span><span>© 2026 · Юрий Ефименко</span></footer>
+  <script src="voice.js" defer></script>
   <script src="app.js" defer></script>
 </body></html>

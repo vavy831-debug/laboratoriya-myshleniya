@@ -1,5 +1,6 @@
 const $=id=>document.getElementById(id)
 const form=$('analysis-form'), results=$('results'), loading=$('loading')
+const voice=window.initVoiceDictation({button:$('voice-button'), label:$('voice-label'), status:$('voice-status'), field:$('situation')})
 let intensity=null
 function setIntensity(v){
   intensity=v
@@ -156,6 +157,7 @@ function dialogue(analysis,actions){
 form.onsubmit=async e=>{
   e.preventDefault()
   if(form.classList.contains('hidden'))return
+  if(voice.isActive()){voice.stop();$('error').textContent='Дождитесь окончания распознавания, проверьте текст и отправьте его ещё раз.';return}
   const payload={intensity}
   for(const key of ['situation','thoughts','emotions','behavior','context','goal'])payload[key]=$(key).value.trim()
   if(!payload.situation){$('situation').focus();$('error').textContent='Опишите хотя бы одно событие.';return}
