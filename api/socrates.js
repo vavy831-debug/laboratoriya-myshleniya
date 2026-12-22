@@ -5,13 +5,13 @@ export default async function handler(req,res){
  if(!/^application\/json\b/i.test(req.headers['content-type']||''))return res.status(415).json({error:'Нужен JSON.'})
  if(req.headers['sec-fetch-site']==='cross-site')return res.status(403).json({error:'Откройте приложение на сайте.'})
  if(Number(req.headers['content-length'])>45000)return res.status(413).json({error:'Слишком длинный разговор.'})
- const {messages,topic,pace}=req.body||{}
- const topics=['situation','feelings','choices','values','free'], paces=['gentle','direct']
- if(!Array.isArray(messages)||messages.length<1||messages.length>20||messages.length%2!==1||!topics.includes(topic)||!paces.includes(pace)||!messages.every((m,i)=>m&&m.role===(i%2?'assistant':'user')&&typeof m.content==='string'&&m.content.trim()&&m.content.length<=2000))return res.status(400).json({error:'Проверьте сообщение и длину разговора.'})
+ const {messages,topic,pace,aim='explore',depth='short'}=req.body||{}
+ const topics=['situation','feelings','choices','values','free'], paces=['gentle','direct'], aims=['explore','clarity','action','support'], depths=['short','thoughtful']
+ if(!Array.isArray(messages)||messages.length<1||messages.length>20||messages.length%2!==1||!topics.includes(topic)||!paces.includes(pace)||!aims.includes(aim)||!depths.includes(depth)||!messages.every((m,i)=>m&&m.role===(i%2?'assistant':'user')&&typeof m.content==='string'&&m.content.trim()&&m.content.length<=2000))return res.status(400).json({error:'Проверьте сообщение и длину разговора.'})
  const gemini=!!process.env.GEMINI_API_KEY,key=gemini?process.env.GEMINI_API_KEY:process.env.OPENAI_API_KEY
  if(!key)return res.status(503).json({error:'Беседа пока не настроена. Попробуйте позже.'})
  try{
-  const prompt=system+'\nТема: '+topic+'. Темп вопросов: '+pace+'.'
+  const prompt=system+'\nТема: '+topic+'. Темп вопросов: '+pace+'. Цель беседы: '+aim+'. Длина ответа: '+depth+'.'
   const response=await fetch(gemini?'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(process.env.GEMINI_MODEL||'gemini-3.5-flash-lite')+':generateContent':'https://api.openai.com/v1/chat/completions',{
    method:'POST',signal:AbortSignal.timeout(52000),headers:gemini?{'x-goog-api-key':key,'Content-Type':'application/json'}:{Authorization:'Bearer '+key,'Content-Type':'application/json'},
    body:JSON.stringify(gemini?{systemInstruction:{parts:[{text:prompt}]},contents:messages.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:650,temperature:.6}}:{model:process.env.OPENAI_MODEL||'gpt-4.1-mini',store:false,messages:[{role:'system',content:prompt},...messages],max_completion_tokens:650})
